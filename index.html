@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iPAS-AI應用規劃師備考系統(初級) | TONY STUDIO</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Markdown 解析器 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans TC"', 'sans-serif'] },
+                    colors: {
+                        brand: { 50:'#f0f9ff', 100:'#e0f2fe', 500:'#0ea5e9', 600:'#0284c7', 800:'#075985', 900:'#0c4a6e' },
+                        exam: { red:'#ef4444', yellow:'#f59e0b', green:'#10b981', blue:'#3b82f6' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #0f172a; color: #e2e8f0; -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .correct-opt { background-color: #064e3b !important; border-color: #10b981 !important; color: #a7f3d0 !important; }
+        .wrong-opt { background-color: #450a0a !important; border-color: #ef4444 !important; color: #fecaca !important; }
+        .user-selected { border-color: #38bdf8 !important; background-color: #0c4a6e !important; color: white !important; box-shadow: 0 0 0 2px #38bdf8; }
+
+        .keyword-tag { display: inline-block; padding: 2px 8px; margin: 0 2px; border-radius: 4px; background-color: #334155; color: #fbbf24; font-weight: bold; font-size: 0.85em; border: 1px solid #475569; }
+        .bookmark-active { color: #f59e0b !important; transform: scale(1.1); }
+
+        /* 內容排版優化：強制分段與列表顯示 */
+        .quiz-content p { margin-bottom: 0.75rem; line-height: 1.7; }
+        .quiz-content strong { color: #38bdf8; font-weight: 600; }
+        
+        .explanation-text p { margin-bottom: 0.75rem; line-height: 1.7; }
+        .explanation-text ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.75rem; color: #cbd5e1; }
+        .explanation-text ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.75rem; color: #cbd5e1; }
+        .explanation-text li { margin-bottom: 0.3rem; }
+        .explanation-text strong { color: #f8fafc; font-weight: 700; }
+        
+        .nav-btn:hover { background-color: #334155; color: white; }
+        .nav-active { color: #ffffff !important; background-color: #0ea5e9 !important; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        
+        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+        /* 針對後台表格的簡單卷軸 */
+        .table-container::-webkit-scrollbar { height: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #1e293b; }
+        .table-container::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    </style>
+
+    <!-- Firebase SDK (Modular) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // TONY老師真實金鑰 (解除沙盒模式)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDtHj4QXZ9Ttixescm2h-eZjR52Op5ke9Q",
+            authDomain: "e31-2-ipas-testing-system.firebaseapp.com",
+            projectId: "e31-2-ipas-testing-system",
+            storageBucket: "e31-2-ipas-testing-system.firebasestorage.app",
+            messagingSenderId: "617705893087",
+            appId: "1:617705893087:web:3ca393311378a96f16cd6a",
+            measurementId: "G-BNLVQHSK4L"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.fbAuth = getAuth(app);
+        window.fbDb = getFirestore(app);
+        
+        // 將方法暴露給全局物件使用
+        window.fbMethods = {
+            createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged,
+            collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc
+        };
+
+        // 監聽全局 Auth 狀態
+        onAuthStateChanged(window.fbAuth, (user) => {
+            if(window.app && typeof window.app.handleAuthStateChanged === 'function') {
+                window.app.handleAuthStateChanged(user);
+            }
+        });
+    </script>
+</head>
+<body class="flex flex-col min-h-screen safe-area-bottom relative">
+
+    <!-- 全域 Toast 提示容器 -->
+    <div id="toast-container" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-[999999] flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+    <!-- 全域 Loading 遮罩 -->
+    <div id="ai-loading" class="hidden fixed inset-0 bg-slate-900/95 z-[100000] flex flex-col items-center justify-center text-center">
+        <div class="relative w-24 h-24 mb-6">
+            <div class="absolute inset-0 border-4 border-slate-700 rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-t-brand-500 rounded-full animate-spin"></div>
+            <i class="fas fa-bolt absolute inset-0 m-auto text-3xl text-brand-400"></i>
+        </div>
+        <h3 class="text-2xl font-bold text-white mb-2">AI 泛化題庫引擎運算中</h3>
+        <p class="text-slate-400 text-sm animate-pulse" id="loading-text">正在結合 TONY 老師的「顧問式決策五步法」動態命題...</p>
+        <button onclick="window.practice.forceStop(); window.app.go('dashboard');" class="mt-8 text-xs text-slate-400 hover:text-white underline border border-slate-700 px-4 py-2 rounded-lg transition">
+            取消並返回戰情室
+        </button>
+    </div>
+
+    <!-- Header (預設隱藏，登入後顯示) -->
+    <header id="app-header" class="hidden bg-slate-900 border-b border-slate-800 sticky top-0 z-[5000] shadow-lg backdrop-blur-md bg-opacity-95">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-3">
+                
+                <!-- Logo -->
+                <div class="flex items-center space-x-3 cursor-pointer group w-full md:w-auto justify-between md:justify-start" onclick="window.app.go('dashboard')">
+                    <div class="flex items-center space-x-3">
+                        <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="TONY STUDIO" class="h-10 w-auto object-contain">
+                        <div class="flex flex-col">
+                            <span class="font-bold text-base text-white leading-tight">iPAS-AI應用規劃師備考系統(初級)</span>
+                            <span class="text-[10px] text-slate-400">v5.8 SaaS 全端版 | TONY STUDIO</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Key (Gemini API 密鑰) -->
+                <div class="flex w-full md:w-auto gap-2 items-center">
+                    <div class="relative flex-grow md:w-64">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-key text-slate-500 text-xs"></i>
+                        </div>
+                        <input type="password" id="apiKeyInput" 
+                            class="w-full pl-8 pr-16 py-1.5 border border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-500 text-xs bg-slate-800 text-white placeholder-slate-500 transition-all"
+                            placeholder="更新 Gemini API Key...">
+                        <span id="apiKeyStatus" class="absolute right-1 top-1 px-1.5 py-0.5 text-[9px] rounded bg-slate-700 text-slate-400">未設定</span>
+                    </div>
+                    <button id="btn-save-key" class="bg-green-600 hover:bg-green-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap">
+                        更新
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <nav class="flex overflow-x-auto gap-1 mt-3 pb-1 no-scrollbar md:justify-start">
+                <button onclick="window.app.go('dashboard')" id="nav-dashboard" class="nav-btn flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-slate-400 transition-colors whitespace-nowrap">
+                    <i class="fas fa-chart-pie mr-1"></i> 儀表板
+                </button>
+                <div class="w-[1px] bg-slate-700 mx-1 flex-shrink-0"></div>
+                <button onclick="window.practice.forceSwitchSubject('S1', 'practice')" id="nav-s1" class="nav-btn flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-slate-400 transition-colors whitespace-nowrap">
+                    <i class="fas fa-brain mr-1"></i> 第一科：基礎概論
+                </button>
+                <button onclick="window.practice.forceSwitchSubject('S2', 'practice')" id="nav-s2" class="nav-btn flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-slate-400 transition-colors whitespace-nowrap">
+                    <i class="fas fa-wand-magic-sparkles mr-1"></i> 第二科：生成式應用
+                </button>
+                <div class="w-[1px] bg-slate-700 mx-1 flex-shrink-0"></div>
+                <button onclick="window.app.go('profile')" id="nav-profile" class="nav-btn flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-slate-400 transition-colors whitespace-nowrap">
+                    <i class="fas fa-user-tie mr-1"></i> 顧問
+                </button>
+                <button onclick="window.app.go('settings')" id="nav-settings" class="nav-btn flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-slate-400 transition-colors whitespace-nowrap">
+                    <i class="fas fa-cog mr-1"></i> 設定
+                </button>
+                <!-- 後台管理按鈕 (僅 Admin 可見) -->
+                <button onclick="window.app.go('admin')" id="nav-admin" class="hidden nav-btn flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium text-yellow-400 transition-colors whitespace-nowrap border border-yellow-700/50 hover:bg-yellow-900/30">
+                    <i class="fas fa-shield-alt mr-1"></i> 後台管理
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="app-container" class="flex-grow container mx-auto px-4 py-6 max-w-5xl flex flex-col justify-center">
+        
+        <!-- Auth Gate View (會員登入與註冊) -->
+        <section id="view-login" class="fade-in max-w-md mx-auto w-full my-auto py-10">
+            <div class="bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-8 border border-slate-700 shadow-2xl relative overflow-hidden">
+                <!-- 裝飾背景 -->
+                <div class="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-brand-600 rounded-full blur-3xl opacity-20"></div>
+                <div class="absolute bottom-0 left-0 -mb-10 -ml-10 w-40 h-40 bg-purple-600 rounded-full blur-3xl opacity-20"></div>
+                
+                <div class="relative z-10 text-center mb-6">
+                    <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="TONY STUDIO" class="h-16 w-auto mx-auto mb-4 object-contain">
+                    <h2 class="text-2xl font-bold text-white tracking-wide" id="auth-title">系統通行驗證</h2>
+                    <p class="text-xs text-brand-400 mt-2">iPAS-AI 應用規劃師(初級) SaaS版</p>
+                </div>
+
+                <!-- 錯誤與提示訊息 -->
+                <div id="auth-message" class="hidden mb-4 p-3 rounded-lg text-sm text-center border font-bold relative z-10"></div>
+
+                <div class="space-y-4 relative z-10" id="auth-form-container">
+                    <!-- 帳號 (Email) -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1 ml-1 uppercase tracking-wider">電子信箱 Email</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-envelope text-slate-500"></i>
+                            </div>
+                            <input type="email" id="auth-email" 
+                                class="w-full pl-10 pr-4 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-900 text-white placeholder-slate-600 transition-all text-sm"
+                                placeholder="請輸入註冊信箱">
+                        </div>
+                    </div>
+
+                    <!-- 密碼 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1 ml-1 uppercase tracking-wider">存取密碼 Password</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-slate-500"></i>
+                            </div>
+                            <input type="password" id="auth-password" 
+                                class="w-full pl-10 pr-12 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-900 text-white placeholder-slate-600 transition-all text-sm"
+                                placeholder="請輸入密碼 (至少6碼)">
+                            <button type="button" onclick="window.app.togglePassword('auth-password', 'toggle-pwd-icon')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-white transition-colors cursor-pointer">
+                                <i class="fas fa-eye" id="toggle-pwd-icon"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 確認密碼 (僅註冊時顯示) -->
+                    <div id="auth-confirm-group" class="hidden">
+                        <label class="block text-xs font-bold text-slate-400 mb-1 ml-1 uppercase tracking-wider">確認密碼 Confirm</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-slate-500"></i>
+                            </div>
+                            <input type="password" id="auth-confirm-password" 
+                                class="w-full pl-10 pr-12 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-900 text-white placeholder-slate-600 transition-all text-sm"
+                                placeholder="請再次輸入密碼">
+                        </div>
+                    </div>
+
+                    <button id="btn-auth-action" onclick="window.app.handleAuthAction()" class="w-full bg-gradient-to-r from-brand-600 to-blue-600 hover:from-brand-500 hover:to-blue-500 text-white py-3.5 rounded-xl font-bold shadow-lg transition active:scale-95 flex items-center justify-center mt-6">
+                        <i class="fas fa-sign-in-alt mr-2" id="auth-action-icon"></i> <span id="auth-action-text">登入戰情室</span>
+                    </button>
+                    
+                    <div class="flex justify-between items-center text-xs text-brand-400 mt-4 px-1">
+                        <button onclick="window.app.switchAuthMode('register')" id="btn-switch-register" class="hover:text-white underline transition">建立新帳號</button>
+                        <button onclick="window.app.switchAuthMode('login')" id="btn-switch-login" class="hidden hover:text-white underline transition">返回登入</button>
+                        <button onclick="window.app.handleResetPwd()" id="btn-forgot-pwd" class="hover:text-white transition">忘記密碼？</button>
+                    </div>
+
+                    <p class="text-center text-[10px] text-slate-500 mt-6 border-t border-slate-800 pt-4">
+                        <i class="fas fa-shield-alt mr-1"></i> TONY STUDIO 內部學員專屬系統，受 Firebase 安全驗證保護。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Dashboard View -->
+        <section id="view-admin" class="hidden fade-in space-y-6">
+            <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-slate-700 shadow-xl relative overflow-hidden">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-4 mb-4">
+                    <h2 class="text-xl md:text-2xl font-bold text-white flex items-center">
+                        <i class="fas fa-users-cog text-yellow-500 mr-3"></i> TONY 顧問管理中心
+                    </h2>
+                    <button onclick="window.app.exportCSV()" class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow transition flex items-center">
+                        <i class="fas fa-file-csv mr-2"></i> 匯出 CSV 名單
+                    </button>
+                </div>
+                
+                <p class="text-slate-300 text-sm mb-4">在這裡您可以管理所有已註冊的學員權限，包含調整職級或將違規帳號停權。</p>
+
+                <div class="table-container overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+                    <table class="w-full text-left text-sm text-slate-300 whitespace-nowrap">
+                        <thead class="bg-slate-800 text-slate-400 border-b border-slate-700">
+                            <tr>
+                                <th class="px-4 py-3 font-medium">電子信箱</th>
+                                <th class="px-4 py-3 font-medium">註冊時間</th>
+                                <th class="px-4 py-3 font-medium">目前權限</th>
+                                <th class="px-4 py-3 font-medium text-center">操作管理</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-list" class="divide-y divide-slate-800">
+                            <!-- JS 動態渲染 -->
+                            <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">載入會員資料中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard View -->
+        <section id="view-dashboard" class="hidden fade-in space-y-6">
+            <!-- Welcome Card -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-slate-700 shadow-xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-white mb-2 flex items-center">
+                        TONY 老師的備考戰情室 
+                        <span class="ml-3 px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded border border-green-500/50">已驗證登入</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm mb-6 leading-relaxed bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">
+                        🎯 <strong>極簡實戰版 (v5.8 防猜隨機版)</strong>：底層 RAG 知識庫已全面匯入 TONY 老師 L111~L123 八大核心教案！<br>
+                        1. <strong>強制答案隨機化</strong>：徹底消滅「答案永遠是 A」的 AI 偷懶慣性，100% 隨機分佈 A/B/C/D，杜絕學員盲目猜題。<br>
+                        2. <strong>動態四維題型輪盤</strong>：隨機穿插「純觀念辨誤」、「架構對比」、「除錯優化」與「實務決策」，徹底考驗泛化實力。<br>
+                        3. <strong>極速閃電引擎</strong>：全面搭載 <code class="bg-brand-900/50 text-brand-300 px-1 rounded">Gemini 2.5 Flash</code> 模型，突破 API 限制，享受零卡頓的無限刷題快感！
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="window.practice.forceSwitchSubject('S1', 'mock')" class="bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg transition active:scale-95 flex items-center text-sm">
+                            <i class="fas fa-stopwatch mr-2"></i> 第一科 模擬考 (75分鐘)
+                        </button>
+                        <button onclick="window.practice.forceSwitchSubject('S2', 'mock')" class="bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg transition active:scale-95 flex items-center text-sm">
+                            <i class="fas fa-stopwatch mr-2"></i> 第二科 模擬考 (75分鐘)
+                        </button>
+                    </div>
+                </div>
+                <i class="fas fa-infinity absolute -bottom-6 -right-6 text-9xl text-slate-700 opacity-20"></i>
+            </div>
+            
+            <!-- S1/S2 Status Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- S1 -->
+                <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 shadow-sm hover:border-brand-500/50 transition">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-brand-400 flex items-center"><i class="fas fa-brain mr-2"></i> 第一科：人工智慧基礎概論</h3>
+                        <span class="text-xs bg-slate-700 text-slate-300 px-2 py-1 rounded">L11</span>
+                    </div>
+                    <div class="flex gap-4 mb-4">
+                        <div>
+                            <div class="text-[10px] text-slate-500 uppercase">刷題次數</div>
+                            <div class="text-xl font-bold text-white" id="stat-s1-count">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-500 uppercase">Accuracy</div>
+                            <div class="text-xl font-bold text-green-400" id="stat-s1-accuracy">0%</div>
+                        </div>
+                    </div>
+                    <button onclick="window.practice.forceSwitchSubject('S1', 'practice')" class="w-full py-2 bg-brand-900/30 border border-brand-500/50 text-brand-300 rounded-lg hover:bg-brand-600 hover:text-white transition text-sm flex justify-center items-center shadow-lg">
+                        <i class="fas fa-bolt mr-2"></i> 抽取全新第一科題庫 (難度+20%)
+                    </button>
+                </div>
+
+                <!-- S2 -->
+                <div class="bg-slate-800 rounded-xl border border-slate-700 p-5 shadow-sm hover:border-purple-500/50 transition">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-purple-400 flex items-center"><i class="fas fa-wand-magic-sparkles mr-2"></i> 第二科：生成式 AI 應用與規劃</h3>
+                        <span class="text-xs bg-slate-700 text-slate-300 px-2 py-1 rounded">L12</span>
+                    </div>
+                    <div class="flex gap-4 mb-4">
+                        <div>
+                            <div class="text-[10px] text-slate-500 uppercase">刷題次數</div>
+                            <div class="text-xl font-bold text-white" id="stat-s2-count">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-500 uppercase">Accuracy</div>
+                            <div class="text-xl font-bold text-green-400" id="stat-s2-accuracy">0%</div>
+                        </div>
+                    </div>
+                    <button onclick="window.practice.forceSwitchSubject('S2', 'practice')" class="w-full py-2 bg-purple-900/30 border border-purple-500/50 text-purple-300 rounded-lg hover:bg-purple-600 hover:text-white transition text-sm flex justify-center items-center shadow-lg">
+                        <i class="fas fa-bolt mr-2"></i> 抽取全新第二科題庫 (難度+20%)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Global Stats -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col justify-center items-center text-center">
+                    <div class="text-2xl font-bold text-yellow-400" id="stat-bookmark-count">0</div>
+                    <div class="text-xs text-slate-500 mt-1">已收藏題目</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col justify-center items-center text-center">
+                    <div class="text-2xl font-bold text-white" id="stat-attempt-count">0</div>
+                    <div class="text-xs text-slate-500 mt-1">總答題紀錄</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quiz Interface (保留不變) -->
+        <div id="quiz-interface" class="hidden flex flex-col h-full">
+            <!-- Quiz Info Bar -->
+            <div class="flex justify-between items-center mb-4 bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-sm">
+                <div class="flex items-center">
+                    <span id="quiz-mode-badge" class="px-2 py-0.5 rounded text-[10px] font-bold mr-3 bg-blue-600 text-white">練習</span>
+                    <div class="text-slate-300 text-sm font-bold">
+                        Q <span id="quiz-current-num" class="text-brand-400 text-lg">1</span> <span class="text-slate-500 text-xs">/ 50</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <button onclick="window.practice.finishMock()" id="btn-force-submit" class="hidden text-xs bg-red-900/50 text-red-300 border border-red-800 rounded px-2 py-1 hover:bg-red-800 transition shadow-sm" title="此為測試功能，可跳過 50 題直接看成績與匯出 Word">
+                            <i class="fas fa-forward mr-1"></i>快速交卷(測)
+                        </button>
+                        <div id="quiz-timer" class="hidden text-red-400 font-mono text-sm font-bold bg-slate-900 px-2 py-1 rounded border border-red-900/30">
+                            <i class="fas fa-clock mr-1"></i><span id="timer-display">75:00</span>
+                        </div>
+                    </div>
+                    <button onclick="window.practice.toggleBookmark()" id="btn-bookmark" class="text-slate-600 hover:text-yellow-400 transition text-lg w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-700">
+                        <i class="far fa-star"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-grow flex flex-col gap-4">
+                <div class="bg-slate-800 rounded-2xl shadow-lg border border-slate-700 overflow-hidden relative">
+                    <div class="p-6">
+                        <div class="mb-4 flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-slate-400 border border-slate-600 px-2 py-1 rounded-md" id="quiz-topic-tag">Loading...</span>
+                            <span class="text-[10px] text-red-400 border border-red-900/50 bg-red-900/20 px-2 py-1 rounded">難度+20%</span>
+                        </div>
+                        <div class="text-lg font-bold text-white leading-relaxed mb-6 quiz-content" id="quiz-stem">
+                            題目準備中...
+                        </div>
+                        <div class="space-y-3" id="quiz-options"></div>
+                    </div>
+                </div>
+
+                <div id="quiz-explanation" class="hidden bg-slate-800 rounded-2xl border border-slate-700 shadow-lg overflow-hidden fade-in">
+                    <div class="p-4 bg-slate-900 border-b border-slate-700 flex items-center gap-2">
+                        <i class="fas fa-lightbulb text-yellow-500"></i>
+                        <h4 class="font-bold text-slate-200 text-sm">TONY楊文澤 老師解題解析</h4>
+                    </div>
+                    <div class="p-5 space-y-6 text-sm text-slate-300 leading-relaxed explanation-text">
+                        <div class="bg-yellow-900/10 p-4 rounded border border-yellow-800/30">
+                            <span class="text-yellow-500 font-bold block mb-2 text-xs flex items-center">
+                                <i class="fas fa-magic mr-1"></i> 💡 TONY楊文澤 老師解題技巧
+                            </span>
+                            <div id="explain-tips" class="text-yellow-100 tracking-wide">...</div>
+                        </div>
+                        <div>
+                            <span class="text-brand-400 font-bold block mb-2 text-xs border-b border-slate-700 pb-1">🔍 題目拆解 (TONY 動態拆題法)</span>
+                            <div id="explain-breakdown" class="text-slate-300">...</div>
+                        </div>
+                        <div>
+                            <span class="text-green-400 font-bold block mb-2 text-xs border-b border-slate-700 pb-1">✅ 正解說明 (Core Concept)</span>
+                            <div id="explain-core" class="text-slate-300">...</div>
+                        </div>
+                        <div>
+                            <span class="text-red-400 font-bold block mb-2 text-xs border-b border-slate-700 pb-1">🚫 陷阱解析 (為何其他選項不對？)</span>
+                            <div id="explain-wrong" class="text-slate-300">...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="py-4 flex justify-end">
+                    <button onclick="window.practice.nextQuestion()" id="btn-next-q" class="bg-brand-600 hover:bg-brand-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition active:scale-95 flex items-center w-full md:w-auto justify-center">
+                        下一題 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Sheet -->
+        <section id="view-result" class="hidden fade-in py-8">
+            <div class="bg-slate-800 rounded-2xl shadow-xl border border-slate-700 p-6 md:p-10 max-w-4xl mx-auto text-center">
+                <h2 class="text-2xl font-bold text-white mb-2">模擬考試成績單</h2>
+                <p class="text-slate-400 mb-8" id="result-subject">S1 人工智慧基礎概論</p>
+                
+                <div class="inline-flex flex-col items-center justify-center w-40 h-40 rounded-full border-8 border-slate-700 bg-slate-900 mb-8 relative">
+                    <span class="text-4xl font-bold text-white" id="result-score">0</span>
+                    <span class="text-xs text-slate-500">/ 100 分</span>
+                    <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="46" fill="none" stroke="#0ea5e9" stroke-width="8" stroke-dasharray="289" stroke-dashoffset="0" id="score-circle" style="transition: stroke-dashoffset 1s ease-in-out; opacity: 0.8;"></circle>
+                    </svg>
+                </div>
+
+                <div class="text-left">
+                    <h3 class="text-white font-bold mb-4 border-b border-slate-700 pb-2">答題狀況 (點擊下方題號查看詳解)</h3>
+                    <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 mb-8" id="result-grid"></div>
+                    <div id="result-detail" class="bg-slate-900 p-6 rounded-xl border border-slate-700 text-slate-300 text-sm hidden explanation-text shadow-inner"></div>
+                </div>
+
+                <div class="mt-8 flex flex-col md:flex-row justify-center gap-4 border-t border-slate-700 pt-8">
+                    <button onclick="window.practice.exportToWord()" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-bold transition flex items-center justify-center w-full md:w-auto shadow-lg">
+                        <i class="fas fa-file-word mr-2"></i> 💾 下載完整解析 (Word)
+                    </button>
+                    <button onclick="window.app.go('dashboard')" class="bg-slate-700 hover:bg-slate-600 text-white px-8 py-3 rounded-xl font-bold transition flex items-center justify-center w-full md:w-auto">
+                        <i class="fas fa-home mr-2"></i> 返回戰情室
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Profile -->
+        <section id="view-profile" class="hidden fade-in">
+            <div class="bg-slate-800 rounded-2xl shadow-xl overflow-hidden max-w-6xl mx-auto border border-slate-700">
+                <div class="flex flex-col md:flex-row">
+                    <div class="md:w-1/3 bg-slate-900 p-8 md:p-12 flex flex-col items-center text-center border-b md:border-b-0 md:border-r border-slate-700 relative">
+                        <div class="w-48 h-48 rounded-full border-4 border-brand-500 shadow-2xl mb-6 overflow-hidden relative group">
+                            <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" class="w-full h-full object-cover transform group-hover:scale-110 transition duration-500">
+                        </div>
+                        <h2 class="text-3xl font-bold text-white mb-2">TONY 楊文澤</h2>
+                        <div class="space-y-1 text-brand-400 font-medium mb-6">
+                            <p>資深數位行銷科技顧問</p>
+                            <p>生成式 AI 創作者</p>
+                            <p>創業導師</p>
+                        </div>
+                        <div class="w-full space-y-3 mt-auto">
+                            <div class="bg-slate-800 rounded-lg p-3 text-sm text-slate-400 border border-slate-700">
+                                <i class="fas fa-building mr-2 text-brand-500"></i> 上市公司 14年發言人
+                            </div>
+                            <div class="bg-slate-800 rounded-lg p-3 text-sm text-slate-400 border border-slate-700">
+                                <i class="fas fa-chalkboard-teacher mr-2 text-brand-500"></i> 資深職人觀點
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:w-2/3 p-8 md:p-12 text-slate-300 bg-slate-800">
+                        <div class="space-y-8">
+                            <div>
+                                <h3 class="text-xl font-bold text-white border-l-4 border-brand-500 pl-4 mb-4 flex items-center">關於 TONY 老師</h3>
+                                <p class="leading-relaxed text-slate-300">
+                                    一位熱愛創新與思考的資深職人。擁有豐富的設計、行銷、商業與創業實務經驗，曾擔任上市公司發言人長達 14 年。現致力於將行銷科技 (MarTech) 與生成式 AI 結合，發展獨創的教學框架，引導學生與企業在 AI 浪潮中找到核心價值。善良、好學，並堅持擁有自己的觀點。
+                                </p>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <h4 class="text-white font-bold mb-3 flex items-center"><i class="fas fa-briefcase text-brand-500 mr-2"></i> 現職 Current</h4>
+                                    <ul class="space-y-2 text-sm">
+                                        <li class="flex items-start"><span class="text-brand-500 mr-2">▪</span> 龍華科大 數位行銷講師</li>
+                                        <li class="flex items-start"><span class="text-brand-500 mr-2">▪</span> 智策慧 品牌行銷科技顧問</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-bold mb-3 flex items-center"><i class="fas fa-history text-brand-500 mr-2"></i> 經歷 Experience</h4>
+                                    <ul class="space-y-2 text-sm">
+                                        <li class="flex items-start"><span class="text-brand-500 mr-2">▪</span> 脈動心聯股份有限公司 創辦人暨執行長</li>
+                                        <li class="flex items-start"><span class="text-brand-500 mr-2">▪</span> 宏碁集團建碁 AOPEN 整合營銷處處長 / 全球品牌行銷總監 / 企業發言人</li>
+                                        <li class="flex items-start"><span class="text-brand-500 mr-2">▪</span> 台灣數位看板多媒體聯盟 (DSMA) 副會長</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-white font-bold mb-3 flex items-center"><i class="fas fa-graduation-cap text-brand-500 mr-2"></i> 學歷 Education</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-3 py-1 bg-slate-700 rounded-full text-xs border border-slate-600">台大 EMBA 商學組</span>
+                                    <span class="px-3 py-1 bg-slate-700 rounded-full text-xs border border-slate-600">美國 Arizona State University 互動多媒體設計</span>
+                                    <span class="px-3 py-1 bg-slate-700 rounded-full text-xs border border-slate-600">北科大 工業設計</span>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-white font-bold mb-3 flex items-center"><i class="fas fa-microphone-alt text-brand-500 mr-2"></i> 專家授課經歷</h4>
+                                <ul class="space-y-2 text-sm columns-1 md:columns-2 gap-8">
+                                    <li class="break-inside-avoid mb-2"><span class="text-brand-500 mr-1">▪</span> CPC 生產力中心 經營管理顧問師班 講師</li>
+                                    <li class="break-inside-avoid mb-2"><span class="text-brand-500 mr-1">▪</span> 台大 EMBA / 長榮 EMBA / 北科大 / 政大 / 世新 業師</li>
+                                    <li class="break-inside-avoid mb-2"><span class="text-brand-500 mr-1">▪</span> 2021 MarTech 行銷科技行銷長認證班 講師</li>
+                                    <li class="break-inside-avoid mb-2"><span class="text-brand-500 mr-1">▪</span> 2021/2024/2025 T大使與產業尖兵 講師</li>
+                                    <li class="break-inside-avoid mb-2"><span class="text-brand-500 mr-1">▪</span> 2025 新光人壽 AI 工具應用 企業內訓講師</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings (增加登出功能) -->
+        <section id="view-settings" class="hidden fade-in max-w-md mx-auto">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 space-y-4">
+                <h3 class="font-bold text-white text-lg border-b border-slate-700 pb-2">系統設定與管理</h3>
+                
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-sm text-slate-300">
+                    <p class="mb-2">目前登入帳號：<br><strong class="text-brand-400" id="setting-user-email">載入中...</strong></p>
+                    <p>您的系統權限：<strong class="text-green-400 ml-2" id="setting-user-role">User</strong></p>
+                </div>
+
+                <!-- 帳號登出 -->
+                <button onclick="window.app.logout()" class="w-full py-3 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition flex items-center justify-center text-sm font-bold shadow">
+                    <i class="fas fa-sign-out-alt mr-2"></i> 安全登出系統
+                </button>
+
+                <!-- 清楚資料 -->
+                <button onclick="window.dataManager.clearAll()" class="w-full py-3 border border-red-500/30 text-red-400 rounded-xl hover:bg-red-900/20 transition flex items-center justify-center text-sm mt-4">
+                    <i class="fas fa-trash-alt mr-2"></i> 清除本機練習紀錄 (Reset)
+                </button>
+                
+                <p class="text-xs text-slate-500 mt-6 text-center border-t border-slate-700 pt-4">v5.8.0 SaaS | Build 20260301 | Powered by Gemini 2.5 Flash</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer (預設隱藏) -->
+    <footer id="app-footer" class="hidden bg-slate-900 text-slate-500 py-6 mt-auto border-t border-slate-800">
+        <div class="container mx-auto px-4 text-center text-xs space-y-1">
+            <p>© 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計. All Rights Reserved.</p>
+            <p>本系統依照 iPAS AI 應用規劃師(初級) 官方考綱與學習指引設計</p>
+        </div>
+    </footer>
+
+    <script>
+        // DOM Safe Helpers 絕對防呆函數
+        function setText(id, txt) { const el = document.getElementById(id); if(el) el.textContent = txt; }
+        function setHTML(id, html) { const el = document.getElementById(id); if(el) el.innerHTML = html; }
+        function showEl(id) { const el = document.getElementById(id); if(el) el.classList.remove('hidden'); }
+        function hideEl(id) { const el = document.getElementById(id); if(el) el.classList.add('hidden'); }
+        
+        // 自訂全域提示氣泡
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if(!container) return;
+            const toast = document.createElement('div');
+            let color = 'bg-blue-600';
+            let icon = 'fa-info-circle';
+            if (type === 'error') { color = 'bg-red-600'; icon = 'fa-exclamation-triangle'; }
+            else if (type === 'success') { color = 'bg-green-600'; icon = 'fa-check-circle'; }
+            
+            toast.className = `${color} text-white px-4 py-3 rounded-lg shadow-2xl font-bold text-sm fade-in flex items-center justify-center`;
+            toast.innerHTML = `<i class="fas ${icon} mr-2"></i> ${msg}`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        // 官方考綱 
+        const SYLLABUS = {
+            "S1": [
+                "L111 人工智慧概念：ANI (狹義) vs AGI (通用) vs ASI (超級) 的發展現況；AI、ML、DL 的包含關係",
+                "L111 AI 治理與法規：歐盟 AI ACT 風險分級與監理沙盒；Human-over-the-loop (日常監督＋介入) 監督機制",
+                "L112 資料處理與分析概念：DIKW 轉換鏈 (資料->資訊->知識->智慧)；大數據 5V 特性辨識",
+                "L112 隱私與特徵工程：差分隱私 (加入雜訊) vs K-anonymity；特徵交叉 (Feature Cross) 捕捉交互影響",
+                "L113 機器學習概念：監督式、非監督式、強化學習演算法決策地圖；超參數調校 (Grid Search 維度災難 vs 貝葉斯優化智能搜索)",
+                "L113 模型評估與防過擬合：數據三分法 (訓練/驗證/測試) 避免數據洩漏；K-fold 的真實目的 (穩定評估降低偶然性)",
+                "L114 鑑別式 vs 生成式 AI：鑑別式學習條件機率 P(Y|X) 找邊界；生成式學習聯合機率 P(X,Y) 學生分佈",
+                "L114 深度學習架構：CNN (卷積影像) vs RNN (序列記憶)；VAE (潛在空間連續性) vs GAN (對抗博弈) vs Diffusion (擴散去噪) 核心差異",
+                "L114 模型評估指標陷阱：Recall (避免漏報) vs Precision (避免誤報) 業務取捨；AUC 的排序能力意義與 ROC 曲線解讀"
+            ],
+            "S2": [
+                "L121 NoCode/Low-Code 概念：AI 民主化與市民開發者 (Citizen Developer) 崛起；模型在低代碼中「抽象描述業務邏輯」的核心價值",
+                "L121 Agentic AI 與 MCP 協議：從被動生成邁向主動任務執行；MCP (整合工具與API) 資料流向與 RAG 的差異",
+                "L122 生成式 AI 應用領域：跨模態工具生態系 (文本 GPT-4o、圖像 MidJourney、影音 Sora、代碼 Copilot 等適配場景)",
+                "L122 提示工程與防禦：Temperature/Top-K 參數控制；自動提示工程 (APE) 迭代優化；越獄攻擊 (Jailbreaking) 與沙箱防禦",
+                "L123 生成式 AI 導入規劃：資料準備 SOP (收集->清洗->EDA探索->切分->訓練)；EDA 探索是人類智慧介入最重要環節",
+                "L123 模型優化與規模迷思：Knowledge Distillation (知識蒸餾壓縮)；模型規模迷思 (175B 效能取決於資料品質與資源配置)",
+                "L123 RAG 系統進階：文本切分 (Chunking) 降低長上下文噪音；多向量檢索器提升查詢完整性",
+                "L123 AI 治理與風險管理：AI 治理六大原則 (公平、隱私、透明、問責、包容、可靠)；Guardrails 防護機制三道防線",
+                "L123 資安與聯邦學習：聯邦學習 (Federated Learning) 確保分散資料持續優化且降低外洩風險的機制"
+            ]
+        };
+
+        const app = {
+            state: { 
+                currentView: 'login', isLoggedIn: false, apiKey: '', attempts: [], bookmarks: [], 
+                currentSession: { mode: 'idle', questions: [], userAnswers: [], currentIndex: 0, topicsPlan: [], subject: '' },
+                authMode: 'login', // 'login' or 'register'
+                currentUser: null,
+                allUsers: [] // for admin dashboard
+            },
+            
+            init: function() {
+                this.loadData();
+                this.setupListeners();
+                
+                // 恢復 Gemini API Key (保留在本機 Storage)
+                const savedKey = sessionStorage.getItem('tempApiKey');
+                if (savedKey) {
+                    this.state.apiKey = savedKey;
+                    const input = document.getElementById('apiKeyInput'); 
+                    if(input) input.value = savedKey; 
+                    this.updateKeyStatus(true);
+                }
+
+                // 畫面初始化預設隱藏
+                hideEl('app-header');
+                hideEl('app-footer');
+                this.go('login');
+            },
+
+            // ===== Firebase 驗證狀態掛載處理 =====
+            handleAuthStateChanged: async function(user) {
+                if (user) {
+                    if (!user.emailVerified) {
+                        // 未驗證，不放行 (在 login 中已處理提示)
+                        return;
+                    }
+
+                    // 已登入且驗證通過，向 Firestore 抓取或建立 Profile
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'e31-2-ipas-testing-system';
+                    const docRef = window.fbMethods.doc(window.fbDb, 'artifacts', appId, 'public', 'data', 'users', user.uid);
+                    
+                    try {
+                        let snap = await window.fbMethods.getDoc(docRef);
+                        if (!snap.exists()) {
+                            // 防呆：有 Auth 但無資料，可能是遺失。自動補回
+                            const role = (user.email.toLowerCase() === 'mindnodeai@gmail.com') ? 'admin' : 'user';
+                            await window.fbMethods.setDoc(docRef, { email: user.email, role: role, createdAt: new Date().toISOString(), uid: user.uid });
+                            snap = await window.fbMethods.getDoc(docRef);
+                        }
+                        
+                        const profile = snap.data();
+                        
+                        // 帳號停權檢查
+                        if(profile.role === 'deleted') {
+                            showToast("此帳號已被管理員停權", "error");
+                            window.fbMethods.signOut(window.fbAuth);
+                            return;
+                        }
+
+                        // 登入成功處理
+                        this.state.isLoggedIn = true;
+                        this.state.currentUser = profile;
+                        
+                        setText('setting-user-email', profile.email);
+                        setText('setting-user-role', profile.role === 'admin' ? 'Super Admin' : 'User');
+                        
+                        showEl('app-header');
+                        showEl('app-footer');
+
+                        // RBAC：若為 admin 顯示後台按鈕
+                        if (profile.role === 'admin') {
+                            showEl('nav-admin');
+                        } else {
+                            hideEl('nav-admin');
+                        }
+                        
+                        this.renderStats();
+
+                        if (this.state.currentView === 'login') {
+                            this.go('dashboard');
+                            showToast(`歡迎回來，${profile.email}`, "success");
+                        }
+                    } catch (err) {
+                        console.error("Profile load error:", err);
+                        showToast("系統載入資料異常", "error");
+                    }
+                } else {
+                    // 未登入
+                    this.state.isLoggedIn = false;
+                    this.state.currentUser = null;
+                    hideEl('app-header');
+                    hideEl('app-footer');
+                    if(this.state.currentView !== 'login') {
+                        this.go('login');
+                    }
+                }
+            },
+
+            // 切換密碼顯示狀態
+            togglePassword: function(id, iconId) {
+                const pwdInput = document.getElementById(id);
+                const icon = document.getElementById(iconId);
+                if (pwdInput.type === 'password') {
+                    pwdInput.type = 'text';
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                } else {
+                    pwdInput.type = 'password';
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                }
+            },
+
+            // 切換 登入/註冊 模式
+            switchAuthMode: function(mode) {
+                this.state.authMode = mode;
+                const msg = document.getElementById('auth-message');
+                msg.classList.add('hidden');
+
+                const icon = document.getElementById('auth-action-icon');
+
+                if (mode === 'register') {
+                    setText('auth-title', '註冊系統帳號');
+                    showEl('auth-confirm-group');
+                    hideEl('btn-switch-register');
+                    hideEl('btn-forgot-pwd');
+                    showEl('btn-switch-login');
+                    setText('auth-action-text', '建立帳號並驗證');
+                    if (icon) icon.className = "fas fa-user-plus mr-2";
+                } else {
+                    setText('auth-title', '系統通行驗證');
+                    hideEl('auth-confirm-group');
+                    showEl('btn-switch-register');
+                    showEl('btn-forgot-pwd');
+                    hideEl('btn-switch-login');
+                    setText('auth-action-text', '登入戰情室');
+                    if (icon) icon.className = "fas fa-sign-in-alt mr-2";
+                }
+            },
+
+            showAuthError: function(text, isSuccess = false) {
+                const msg = document.getElementById('auth-message');
+                msg.textContent = text;
+                msg.className = `mb-4 p-3 rounded-lg text-sm text-center border font-bold relative z-10 ${isSuccess ? 'bg-green-900/30 border-green-500 text-green-400' : 'bg-red-900/30 border-red-500 text-red-400'}`;
+                msg.classList.remove('hidden');
+            },
+
+            // ===== 核心 Firebase 登入/註冊邏輯 =====
+            handleAuthAction: async function() {
+                const email = document.getElementById('auth-email').value.trim();
+                const pwd = document.getElementById('auth-password').value.trim();
+                const msg = document.getElementById('auth-message');
+                msg.classList.add('hidden');
+
+                if (!email || !pwd) {
+                    this.showAuthError("請完整填寫信箱與密碼");
+                    return;
+                }
+
+                const btn = document.getElementById('btn-auth-action');
+                const icon = document.getElementById('auth-action-icon');
+                
+                btn.disabled = true;
+                if (icon) icon.className = "fas fa-spinner fa-spin mr-2";
+                setText('auth-action-text', '處理中...');
+
+                try {
+                    if (this.state.authMode === 'register') {
+                        // 1. 註冊邏輯
+                        const confirmPwd = document.getElementById('auth-confirm-password').value.trim();
+                        if (pwd !== confirmPwd) throw new Error("兩次密碼輸入不一致");
+                        if (pwd.length < 6) throw new Error("密碼長度必須大於6碼");
+
+                        const cred = await window.fbMethods.createUserWithEmailAndPassword(window.fbAuth, email, pwd);
+                        
+                        // 發送驗證信 (Double Opt-in)
+                        await window.fbMethods.sendEmailVerification(cred.user);
+
+                        // 判斷權限 (mindnodeai@gmail.com 強制為 admin)
+                        const role = (email.toLowerCase() === 'mindnodeai@gmail.com') ? 'admin' : 'user';
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'e31-2-ipas-testing-system';
+                        
+                        // 寫入 Firestore Profile
+                        await window.fbMethods.setDoc(window.fbMethods.doc(window.fbDb, 'artifacts', appId, 'public', 'data', 'users', cred.user.uid), {
+                            email: email,
+                            role: role,
+                            createdAt: new Date().toISOString(),
+                            uid: cred.user.uid
+                        });
+
+                        // 強制登出等待驗證
+                        await window.fbMethods.signOut(window.fbAuth);
+                        this.switchAuthMode('login');
+                        this.showAuthError("✅ 註冊成功！請至信箱點擊驗證連結後再行登入。", true);
+
+                    } else {
+                        // 2. 登入邏輯
+                        const cred = await window.fbMethods.signInWithEmailAndPassword(window.fbAuth, email, pwd);
+                        
+                        if (!cred.user.emailVerified) {
+                            await window.fbMethods.signOut(window.fbAuth);
+                            this.showAuthError("您的信箱尚未驗證！請至信箱收取驗證信件。");
+                            return;
+                        }
+                        // 驗證通過的處理交由 onAuthStateChanged 處理
+                    }
+                } catch (err) {
+                    console.error("Firebase Auth Error:", err); // 將完整錯誤印在終端機供開發除錯
+                    let errMsg = "發生錯誤：" + err.message; // 預設顯示完整錯誤原因
+                    
+                    // 翻譯常見的 Firebase 錯誤碼為繁體中文
+                    if (err.message.includes("不一致")) errMsg = err.message;
+                    if (err.code === "auth/email-already-in-use") errMsg = "此信箱已被註冊過了";
+                    if (err.code === "auth/invalid-email") errMsg = "無效的信箱格式";
+                    if (err.code === "auth/weak-password" || err.message.includes("6碼")) errMsg = "密碼安全性不足，長度必須至少6碼";
+                    if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") errMsg = "帳號或密碼錯誤";
+                    if (err.code === "auth/operation-not-allowed") errMsg = "🛑 Firebase 後台尚未啟用「電子郵件/密碼」登入功能！請至 Console 開啟。";
+                    if (err.code === "permission-denied") errMsg = "🛑 Firestore 權限不足，請檢查後台的安全性規則 (Rules)！";
+                    
+                    this.showAuthError(errMsg);
+                } finally {
+                    btn.disabled = false;
+                    const icon = document.getElementById('auth-action-icon');
+                    if (this.state.authMode === 'register') {
+                        if (icon) icon.className = "fas fa-user-plus mr-2";
+                        setText('auth-action-text', '建立帳號並驗證');
+                    } else {
+                        if (icon) icon.className = "fas fa-sign-in-alt mr-2";
+                        setText('auth-action-text', '登入戰情室');
+                    }
+                }
+            },
+
+            // 忘記密碼
+            handleResetPwd: async function() {
+                const email = document.getElementById('auth-email').value.trim();
+                if (!email) {
+                    this.showAuthError("請先在上方的「電子信箱」欄位輸入您的信箱，再點擊忘記密碼");
+                    return;
+                }
+                try {
+                    await window.fbMethods.sendPasswordResetEmail(window.fbAuth, email);
+                    this.showAuthError("✅ 密碼重設信件已發送，請至信箱查收", true);
+                } catch (err) {
+                    this.showAuthError("發送失敗，請確認信箱格式正確");
+                }
+            },
+
+            // 登出系統
+            logout: async function() {
+                try {
+                    await window.fbMethods.signOut(window.fbAuth);
+                    this.state.isLoggedIn = false;
+                    this.state.currentUser = null;
+                    showToast("已安全登出系統", "success");
+                    
+                    // 延遲 0.8 秒後強制重整頁面，確保所有 JS 記憶體狀態完全淨空並返回初始登入畫面
+                    setTimeout(() => {
+                        location.reload();
+                    }, 800);
+                } catch (error) {
+                    showToast("登出異常，請稍後再試", "error");
+                }
+            },
+
+            setupListeners: function() {
+                const saveBtn = document.getElementById('btn-save-key');
+                if(saveBtn) {
+                    saveBtn.addEventListener('click', () => {
+                        const input = document.getElementById('apiKeyInput');
+                        const k = input ? input.value.trim() : '';
+                        if(k.length > 10) { 
+                            this.setApiKey(k); 
+                            showToast("Gemini API Key 已成功更新", "success"); 
+                        } else { 
+                            showToast("API Key 格式無效", "error"); 
+                        }
+                    });
+                }
+            },
+
+            go: function(target, param) {
+                if (app.state.currentSession.mode !== 'idle' && ['dashboard', 'profile', 'settings', 'login', 'admin'].includes(target)) {
+                    practice.forceStop();
+                    if(target !== 'login') showToast("已中斷前次測驗，進度已放棄", "info");
+                }
+                
+                document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+                hideEl('quiz-interface');
+                showEl(`view-${target}`);
+
+                document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-active', 'bg-yellow-900/50', 'text-white'));
+                const btn = document.getElementById(`nav-${target}`);
+                if(btn) {
+                    if (target === 'admin') btn.classList.add('bg-yellow-900/50', 'text-white');
+                    else btn.classList.add('nav-active');
+                }
+
+                if (target === 'dashboard') this.renderStats();
+                if (target === 'admin') this.loadUsersAdmin(); // 進入後台即載入
+                window.scrollTo(0, 0);
+            },
+
+            setApiKey: function(k) { 
+                this.state.apiKey = k.trim(); 
+                sessionStorage.setItem('tempApiKey', this.state.apiKey); 
+                this.updateKeyStatus(this.state.apiKey.length > 10); 
+            },
+            
+            updateKeyStatus: function(ok) {
+                const el = document.getElementById('apiKeyStatus');
+                if(el) {
+                    el.textContent = ok ? "已就緒" : "未設定";
+                    el.className = `absolute right-1 top-1 px-1.5 py-0.5 text-[9px] rounded ${ok ? 'bg-green-600 text-white' : 'bg-slate-700 text-slate-400'}`;
+                }
+            },
+
+            loadData: function() {
+                try {
+                    const a = localStorage.getItem('ipas_attempts_v4');
+                    if (a) this.state.attempts = JSON.parse(a) || [];
+                    const b = localStorage.getItem('ipas_bookmarks_v4');
+                    if (b) this.state.bookmarks = JSON.parse(b) || [];
+                } catch (e) {
+                    this.state.attempts = [];
+                    this.state.bookmarks = [];
+                }
+            },
+            
+            saveData: function() {
+                try {
+                    localStorage.setItem('ipas_attempts_v4', JSON.stringify(this.state.attempts));
+                    localStorage.setItem('ipas_bookmarks_v4', JSON.stringify(this.state.bookmarks));
+                    this.renderStats();
+                } catch(e) {}
+            },
+            
+            renderStats: function() {
+                try {
+                    const s1 = this.state.attempts.filter(a => a.subject === 'S1');
+                    const s2 = this.state.attempts.filter(a => a.subject === 'S2');
+                    const calcAcc = (arr) => arr.length ? Math.round(arr.filter(a=>a.isCorrect).length/arr.length*100)+'%' : '0%';
+
+                    setText('stat-s1-count', s1.length);
+                    setText('stat-s1-accuracy', calcAcc(s1));
+                    setText('stat-s2-count', s2.length);
+                    setText('stat-s2-accuracy', calcAcc(s2));
+                    setText('stat-attempt-count', this.state.attempts.length);
+                    setText('stat-bookmark-count', this.state.bookmarks.length);
+                } catch(e) {}
+            },
+
+            // ===== 後台管理員專屬邏輯 (Admin Dashboard) =====
+            loadUsersAdmin: async function() {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') {
+                    this.go('dashboard');
+                    showToast("您沒有權限訪問此頁面", "error");
+                    return;
+                }
+
+                const listObj = document.getElementById('admin-users-list');
+                listObj.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-500"><i class="fas fa-spinner fa-spin mr-2"></i> 擷取資料中...</td></tr>';
+
+                try {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'e31-2-ipas-testing-system';
+                    const usersRef = window.fbMethods.collection(window.fbDb, 'artifacts', appId, 'public', 'data', 'users');
+                    const snap = await window.fbMethods.getDocs(usersRef);
+                    
+                    let users = [];
+                    snap.forEach(doc => {
+                        users.push({ id: doc.id, ...doc.data() });
+                    });
+                    
+                    // 依照註冊時間反向排序
+                    users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                    this.state.allUsers = users;
+                    this.renderAdminUsers();
+
+                } catch(e) {
+                    console.error("Admin Load Error", e);
+                    listObj.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-red-400">載入失敗，請檢查權限</td></tr>';
+                }
+            },
+
+            renderAdminUsers: function() {
+                const listObj = document.getElementById('admin-users-list');
+                listObj.innerHTML = '';
+
+                this.state.allUsers.forEach(u => {
+                    const isCreator = u.email.toLowerCase() === 'mindnodeai@gmail.com';
+                    const isDeleted = u.role === 'deleted';
+                    const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleString('zh-TW', { hour12: false }) : '未知';
+                    
+                    let roleBadge = '';
+                    if (isCreator) roleBadge = '<span class="px-2 py-1 bg-yellow-900/50 text-yellow-500 text-xs rounded border border-yellow-700">Creator</span>';
+                    else if (u.role === 'admin') roleBadge = '<span class="px-2 py-1 bg-blue-900/50 text-blue-400 text-xs rounded border border-blue-700">Admin</span>';
+                    else if (isDeleted) roleBadge = '<span class="px-2 py-1 bg-red-900/50 text-red-400 text-xs rounded border border-red-700">停權</span>';
+                    else roleBadge = '<span class="px-2 py-1 bg-slate-700 text-slate-300 text-xs rounded">User</span>';
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-800 transition-colors";
+                    tr.innerHTML = `
+                        <td class="px-4 py-3">${u.email} ${isCreator ? '<i class="fas fa-crown text-yellow-500 ml-1 text-xs" title="創作者"></i>' : ''}</td>
+                        <td class="px-4 py-3 text-xs text-slate-400">${dateStr}</td>
+                        <td class="px-4 py-3">${roleBadge}</td>
+                        <td class="px-4 py-3 text-center space-x-2">
+                            ${isCreator ? '<span class="text-xs text-slate-500">無敵保護</span>' : `
+                                <button onclick="window.app.toggleUserRole('${u.id}', '${u.role}', '${u.email}')" class="text-xs px-2 py-1 bg-slate-700 hover:bg-slate-600 rounded text-white transition" ${isDeleted ? 'disabled opacity-50' : ''}>
+                                    ${u.role === 'admin' ? '降級' : '升級'}
+                                </button>
+                                <button onclick="window.app.deleteUser('${u.id}', '${u.email}')" class="text-xs px-2 py-1 bg-red-900/50 hover:bg-red-800 border border-red-800 rounded text-red-300 transition">
+                                    停權
+                                </button>
+                            `}
+                        </td>
+                    `;
+                    listObj.appendChild(tr);
+                });
+            },
+
+            toggleUserRole: async function(uid, currentRole, email) {
+                if(email.toLowerCase() === 'mindnodeai@gmail.com') return; // 保護創作者
+                const newRole = currentRole === 'admin' ? 'user' : 'admin';
+                try {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'e31-2-ipas-testing-system';
+                    const docRef = window.fbMethods.doc(window.fbDb, 'artifacts', appId, 'public', 'data', 'users', uid);
+                    await window.fbMethods.updateDoc(docRef, { role: newRole });
+                    showToast(`已將 ${email} 設定為 ${newRole}`, "success");
+                    this.loadUsersAdmin(); // 重新載入
+                } catch(e) {
+                    showToast("操作失敗", "error");
+                }
+            },
+
+            deleteUser: async function(uid, email) {
+                if(email.toLowerCase() === 'mindnodeai@gmail.com') return;
+                if(confirm(`確定要將 ${email} 停權(刪除資料)嗎？`)) {
+                    try {
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'e31-2-ipas-testing-system';
+                        const docRef = window.fbMethods.doc(window.fbDb, 'artifacts', appId, 'public', 'data', 'users', uid);
+                        // 軟刪除：更改權限，登入時會阻擋
+                        await window.fbMethods.updateDoc(docRef, { role: 'deleted' });
+                        showToast(`已將帳號停權`, "success");
+                        this.loadUsersAdmin();
+                    } catch(e) {
+                        showToast("操作失敗", "error");
+                    }
+                }
+            },
+
+            exportCSV: function() {
+                if(!this.state.allUsers || this.state.allUsers.length === 0) {
+                    showToast("目前沒有資料可匯出", "error"); return;
+                }
+                
+                // \uFEFF 是 BOM，保證 Excel 打開不亂碼
+                let csvContent = "\uFEFF信箱,註冊時間,權限狀態\n";
+                
+                this.state.allUsers.forEach(u => {
+                    const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleString('zh-TW', { hour12: false }) : '';
+                    csvContent += `${u.email},${dateStr},${u.role}\n`;
+                });
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.setAttribute("href", url);
+                a.setAttribute("download", `TONY_iPAS_會員名單_${new Date().toISOString().slice(0,10)}.csv`);
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("CSV 名單下載成功", "success");
+            }
+        };
+
+        const practice = {
+            timer: null,
+            
+            forceSwitchSubject: function(subject, mode) { 
+                if(!app.state.apiKey || app.state.apiKey.length < 10) { 
+                    showToast("請先於右上角輸入 Gemini API Key 以驅動 AI 題庫", "error");
+                    return; 
+                }
+                
+                this.forceStop();
+                if(app.state.currentSession.mode !== 'idle') {
+                     showToast(`已切換為全新 ${subject} 題庫`, "info");
+                }
+                
+                const fullTopics = SYLLABUS[subject];
+                let planned = [];
+                while(planned.length < 50) {
+                    planned = [...planned, ...[...fullTopics].sort(()=>0.5-Math.random())];
+                }
+                
+                app.state.currentSession = {
+                    mode: mode,
+                    subject: subject,
+                    questions: [],
+                    userAnswers: [],
+                    currentIndex: 0,
+                    topicsPlan: planned.slice(0, 50)
+                };
+
+                document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+                showEl('quiz-interface');
+                setText('quiz-current-num', '1');
+                
+                const badge = document.getElementById('quiz-mode-badge');
+                if(mode === 'mock') {
+                    if(badge) { badge.textContent = "模擬考試"; badge.className = "px-2 py-0.5 rounded text-[10px] font-bold mr-3 bg-red-600 text-white"; }
+                    showEl('quiz-timer');
+                    showEl('btn-force-submit');
+                    setText('btn-next-q', '下一題');
+                    this.startTimer(75 * 60);
+                } else {
+                    if(badge) { badge.textContent = "練習模式"; badge.className = "px-2 py-0.5 rounded text-[10px] font-bold mr-3 bg-blue-600 text-white"; }
+                    hideEl('quiz-timer');
+                    hideEl('btn-force-submit');
+                    setHTML('btn-next-q', '下一題 <i class="fas fa-arrow-right ml-2"></i>');
+                }
+
+                document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-active', 'bg-yellow-900/50', 'text-white'));
+                const navBtn = document.getElementById(`nav-${subject.toLowerCase()}`);
+                if(navBtn) navBtn.classList.add('nav-active');
+
+                window.scrollTo(0, 0);
+                this.generateNextQuestion();
+            },
+
+            forceStop: function() {
+                if(this.timer) clearInterval(this.timer);
+                app.state.currentSession = { mode: 'idle', questions: [], currentIndex: 0, topicsPlan: [], subject: '' };
+                hideEl('ai-loading');
+                hideEl('quiz-explanation');
+            },
+
+            startTimer: function(sec) {
+                const disp = document.getElementById('timer-display');
+                if(!disp) return;
+                this.timer = setInterval(() => {
+                    sec--;
+                    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+                    const s = (sec % 60).toString().padStart(2, '0');
+                    disp.textContent = `${m}:${s}`;
+                    if(sec <= 0) { 
+                        clearInterval(this.timer); 
+                        showToast("考試時間到！系統將自動交卷。", "error"); 
+                        this.finishMock(); 
+                    }
+                }, 1000);
+            },
+
+            generateNextQuestion: async function() {
+                const sess = app.state.currentSession;
+                if(sess.mode === 'idle') return;
+
+                const currentSessionRef = app.state.currentSession;
+
+                showEl('ai-loading');
+                hideEl('quiz-explanation');
+                
+                const topic = sess.topicsPlan[sess.currentIndex];
+                setText('loading-text', `AI 動態引擎正在為您生成第 ${sess.currentIndex+1}/50 題...`);
+
+                const questionTypes = [
+                    '【純觀念辨誤題】不使用企業情境！直接描述底層技術或法規觀念，請考生判斷選項敘述的正誤。',
+                    '【實務情境決策題】給定一個專案痛點與限制條件，詢問最佳的技術選型或治理策略。',
+                    '【模型除錯與防禦題】描述一個模型異常現象或遭受攻擊的狀況，請考生判斷根本成因或防禦策略。',
+                    '【架構與技術對比題】直接拿兩種易混淆的技術或名詞進行對比（如 RAG vs MCP, LIME vs SHAP）。'
+                ];
+                const selectedType = questionTypes[Math.floor(Math.random() * questionTypes.length)];
+                
+                const targetAnswer = ['A', 'B', 'C', 'D'][Math.floor(Math.random() * 4)];
+
+                const subjectFocus = sess.subject === 'S1' 
+                    ? '【S1 第一科專屬視角】：本題必須嚴格聚焦於「人工智慧基礎概論」。考點著重於演算法原理、統計基礎(如Precision vs Recall)、評估指標(AUC/K-fold)、資料工程，以及 AI ACT 法規與公部門數位涵容。絕對不要考深層的系統部署或Agent架構！' 
+                    : '【S2 第二科專屬視角】：本題必須嚴格聚焦於「生成式 AI 應用與規劃」。考點著重於 Agentic AI 架構、MCP vs RAG、提示工程(Few-shot泛化不足)、Low-Code 模型抽象化、聯邦學習與 Guardrails 防護機制。考驗「架構師/規劃師」的實作決策！';
+
+                const prompt = `你是 iPAS AI應用規劃師 命題委員與 TONY 楊文澤老師。請針對考點「${topic}」出一道「單選題」。
+                【114年Q4 官方真題誘答設計要求】
+                1. 科目限定：${subjectFocus}
+                2. 命題視角：嚴格採用「${selectedType}」風格撰寫題幹，破除「某企業導入OOO」的八股文。
+                3. 官方陷阱模仿：錯誤選項必須極度狡猾，請使用以下官方常見誘答手法：
+                   - 「定義對調法」(例如：把 Precision 的定義當作 Recall 的選項)。
+                   - 「常識誤導法」(例如：聲稱交叉驗證是為了提升準確率，或聲稱模型參數越大一定越好)。
+                   - 「場景錯置法」(例如：技術名稱是正確的，但完全不解決題幹中的痛點)。
+                4. 【防猜題強制指令】：本題的正確答案必須放置於選項「${targetAnswer}」！請將正確內容放在 ${targetAnswer}，並將上述陷阱放在其餘三個選項。題幹字數控制在 40~70 字。
+
+                【TONY老師顧問式情境題拆解五步法】
+                解析必須嚴格遵循 TONY 老師的《五步法》，使用 Markdown 排版，並生成對應的 JSON 欄位：
+                - step1_typing: 01 辨識問題類型 (指出本題是考分類/預測/治理/架構哪一類)
+                - step2_constraints: 02 找出關鍵約束 (精準指出題幹中的限制條件或痛點)
+                - step3_traps: 03 排除合理陷阱 (殘酷點評錯誤選項，戳破是『定義對調』還是『常識誤導』)
+                - step4_priority: 04 判斷優先順序 (說明為何正確選項能完美解決此約束)
+                - step5_planner: 05 規劃者視角 (TONY老師的實戰秒殺技巧，如：看到「日常監督」選 over-the-loop，看到「抓回比例」選 Recall)
+
+                【回傳格式必須為嚴格 JSON】
+                {
+                    "stem": "題目敘述(嚴格遵循題型與科目視角，約40-70字)...",
+                    "options": [
+                        {"key":"A","text":"..."},
+                        {"key":"B","text":"..."},
+                        {"key":"C","text":"..."},
+                        {"key":"D","text":"..."}
+                    ],
+                    "answer": "${targetAnswer}",
+                    "step1_typing": "01 辨識問題類型：[填寫內容]",
+                    "step2_constraints": "02 找出關鍵約束：[填寫內容]",
+                    "step3_traps": "03 排除合理陷阱：[填寫內容]",
+                    "step4_priority": "04 判斷決策優先順序：[填寫內容]",
+                    "step5_planner": "05 規劃者視角：[填寫內容]",
+                    "topic_name": "${topic}"
+                }`;
+
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${app.state.apiKey}`, {
+                        method: "POST", headers: {"Content-Type":"application/json"},
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.85 } })
+                    });
+                    const data = await res.json();
+                    
+                    if (app.state.currentSession !== currentSessionRef || app.state.currentSession.mode === 'idle') return;
+
+                    if(data.error) throw new Error(data.error.message);
+                    
+                    if(!data.candidates || !data.candidates[0].content || !data.candidates[0].content.parts) {
+                        throw new Error("模型回傳內容異常或觸發安全審查，請重新生成。");
+                    }
+
+                    const txt = data.candidates[0].content.parts[0].text;
+                    const jsonStart = txt.indexOf('{'); 
+                    const jsonEnd = txt.lastIndexOf('}');
+                    if(jsonStart === -1 || jsonEnd === -1) throw new Error("AI 回傳格式非標準 JSON");
+                    
+                    const qData = JSON.parse(txt.substring(jsonStart, jsonEnd+1));
+                    
+                    if(!qData.options || !Array.isArray(qData.options) || qData.options.length === 0) {
+                        throw new Error("AI 產出的題目缺少選項結構");
+                    }
+                    
+                    const ensureString = (val, defaultStr) => {
+                        if (!val) return defaultStr;
+                        if (typeof val === 'string') return val;
+                        return JSON.stringify(val); 
+                    };
+
+                    const formattedQData = {
+                        ...qData,
+                        step1: ensureString(qData.step1_typing || qData.step1, '01 辨識問題類型'),
+                        step2: ensureString(qData.step2_constraints || qData.step2, '02 找出關鍵約束'),
+                        step3: ensureString(qData.step3_traps || qData.step3, '03 排除合理陷阱'),
+                        step4: ensureString(qData.step4_priority || qData.step4, '04 判斷決策優先順序'),
+                        step5: ensureString(qData.step5_planner || qData.step5, '05 規劃者視角')
+                    };
+
+                    sess.questions.push({ id: `AI-${Date.now()}`, ...formattedQData });
+                    this.renderQuestion();
+                } catch(e) {
+                    if (app.state.currentSession !== currentSessionRef) return;
+                    
+                    if (sess.questions.length > sess.currentIndex) {
+                        sess.questions.pop(); 
+                    }
+
+                    showToast("命題連線不穩，請點擊下一題重試", "error"); 
+                    setHTML('quiz-stem', `
+                        <div class="text-red-400 p-5 bg-red-900/20 rounded-xl border border-red-900/50 shadow-inner">
+                            <i class="fas fa-satellite-dish mr-2 text-xl mb-2 block"></i> 
+                            <strong class="text-lg">題目生成遭遇亂流</strong><br>
+                            <span class="text-sm mt-2 block opacity-80 border-t border-red-900/50 pt-2">技術細節：${e.message}</span>
+                            <span class="text-brand-300 font-bold mt-4 block"><i class="fas fa-hand-pointer mr-1"></i> 請直接點擊下方「下一題」按鈕，系統將為您重新生成本題，您的考試進度不會流失！</span>
+                        </div>
+                    `);
+                    const div = document.getElementById('quiz-options');
+                    if(div) div.innerHTML = '';
+                } finally {
+                    if (app.state.currentSession === currentSessionRef) {
+                        hideEl('ai-loading');
+                    }
+                }
+            },
+
+            renderQuestion: function() {
+                const sess = app.state.currentSession;
+                if(!sess.questions[sess.currentIndex]) return;
+
+                const q = sess.questions[sess.currentIndex];
+                
+                setText('quiz-current-num', sess.currentIndex + 1);
+                
+                let shortTopic = q.topic_name.split('：')[0] || q.topic_name;
+                setText('quiz-topic-tag', shortTopic);
+                
+                const isBm = app.state.bookmarks.some(b => b.id === q.id);
+                const bmBtn = document.getElementById('btn-bookmark');
+                if(bmBtn) {
+                    bmBtn.className = isBm ? "text-yellow-400 text-2xl bookmark-active" : "text-slate-600 hover:text-yellow-400 text-2xl transition";
+                    bmBtn.innerHTML = isBm ? '<i class="fas fa-star"></i>' : '<i class="far fa-star"></i>';
+                }
+
+                setHTML('quiz-stem', typeof marked !== 'undefined' ? marked.parse(q.stem) : q.stem);
+                
+                const div = document.getElementById('quiz-options');
+                if(div) {
+                    div.innerHTML = '';
+                    q.options.forEach(opt => {
+                        const btn = document.createElement('button');
+                        btn.dataset.key = opt.key;
+                        btn.className = "w-full text-left p-4 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 transition flex items-center group option-btn";
+                        btn.onclick = () => this.handleAnswer(opt.key, btn);
+                        btn.innerHTML = `<span class="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-lg bg-slate-900 text-slate-400 font-bold mr-4 border border-slate-700 group-hover:border-brand-500">${opt.key}</span><span class="text-slate-300 font-medium">${opt.text}</span>`;
+                        div.appendChild(btn);
+                    });
+                }
+
+                if(sess.mode === 'mock' && sess.currentIndex === 49) {
+                    setHTML('btn-next-q', '交卷結算 <i class="fas fa-check-circle ml-2"></i>');
+                }
+            },
+
+            handleAnswer: function(sel, btn) {
+                const sess = app.state.currentSession;
+                
+                document.querySelectorAll('.option-btn').forEach(b => {
+                    b.classList.remove('user-selected', 'correct-opt', 'wrong-opt');
+                    if(sess.mode === 'practice') b.disabled = true;
+                });
+                
+                btn.classList.add('user-selected');
+                sess.userAnswers[sess.currentIndex] = sel;
+
+                if(sess.mode === 'practice') {
+                    const q = sess.questions[sess.currentIndex];
+                    const isCorrect = sel === q.answer;
+                    
+                    if(isCorrect) {
+                        btn.classList.add('correct-opt');
+                    } else {
+                        btn.classList.add('wrong-opt');
+                        const correctBtn = document.querySelector(`.option-btn[data-key="${q.answer}"]`);
+                        if(correctBtn) correctBtn.classList.add('correct-opt');
+                    }
+                    
+                    const parseMD = (text) => {
+                        let strText = typeof text === 'string' ? text : String(text || '暫無資料');
+                        try {
+                            return typeof marked !== 'undefined' ? marked.parse(strText) : strText;
+                        } catch(e) {
+                            return strText; 
+                        }
+                    };
+
+                    setHTML('quiz-explanation', `
+                        <div class="p-5 bg-slate-900 border-b border-slate-700 flex items-center gap-3">
+                            <i class="fas fa-lightbulb text-yellow-500 text-xl"></i>
+                            <h4 class="font-bold text-white text-base md:text-lg">TONY楊文澤 老師：顧問式情境題拆解五步法</h4>
+                        </div>
+                        <div class="p-6 space-y-6 text-base text-slate-200 leading-loose explanation-text">
+                            <div>
+                                <span class="text-brand-400 font-bold block mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-search mr-2"></i> ${parseMD(q.step1).replace(/<p>|<\/p>/g, '')}</span>
+                            </div>
+                            <div>
+                                <span class="text-purple-400 font-bold block mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-link mr-2"></i> ${parseMD(q.step2).replace(/<p>|<\/p>/g, '')}</span>
+                            </div>
+                            <div>
+                                <span class="text-red-400 font-bold block mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-times-circle mr-2"></i> ${parseMD(q.step3).replace(/<p>|<\/p>/g, '')}</span>
+                            </div>
+                            <div>
+                                <span class="text-green-400 font-bold block mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-check-circle mr-2"></i> ${parseMD(q.step4).replace(/<p>|<\/p>/g, '')}</span>
+                            </div>
+                            <div class="bg-yellow-900/20 p-5 rounded-xl border border-yellow-800/50 mt-6 shadow-inner">
+                                <span class="text-yellow-400 font-bold block mb-2 text-sm md:text-base flex items-center">
+                                    <i class="fas fa-chess-knight mr-2 text-xl"></i> ${parseMD(q.step5).replace(/<p>|<\/p>/g, '')}
+                                </span>
+                            </div>
+                        </div>
+                    `);
+                    
+                    showEl('quiz-explanation');
+                    
+                    setTimeout(() => {
+                        document.getElementById('quiz-explanation')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+                    }, 100);
+                    
+                    app.state.attempts.push({ qid: q.id, subject: sess.subject, isCorrect, timestamp: new Date() });
+                    app.saveData();
+                }
+            },
+
+            nextQuestion: function() {
+                const sess = app.state.currentSession;
+                
+                if(!sess.questions[sess.currentIndex]) {
+                    this.generateNextQuestion();
+                    return;
+                }
+
+                if(!sess.userAnswers[sess.currentIndex]) { 
+                    showToast("請先選擇一個答案！", "error"); 
+                    return; 
+                }
+
+                if(sess.currentIndex >= 49) {
+                    if(sess.mode === 'mock') { 
+                        if(confirm("確定要交卷嗎？")) { this.finishMock(); } 
+                    } else { 
+                        showToast("🎉 練習完成！返回戰情室。", "success"); 
+                        window.app.go('dashboard'); 
+                    }
+                    return;
+                }
+
+                sess.currentIndex++;
+                if(sess.questions[sess.currentIndex]) {
+                    this.renderQuestion();
+                } else {
+                    this.generateNextQuestion();
+                }
+                window.scrollTo(0, 0);
+            },
+
+            finishMock: function() {
+                if(this.timer) clearInterval(this.timer);
+                const sess = app.state.currentSession;
+                let score = 0;
+                
+                sess.questions.forEach((q, i) => {
+                    const correct = sess.userAnswers[i] === q.answer;
+                    if(correct) score += 2; // 每題 2 分
+                    app.state.attempts.push({ qid: q.id, subject: sess.subject, isCorrect: correct, timestamp: new Date(), mode: 'mock' });
+                });
+                app.saveData();
+
+                hideEl('quiz-interface');
+                showEl('view-result');
+                setText('result-subject', sess.subject + " 模擬考成績");
+                
+                let currentScore = 0;
+                const scoreEl = document.getElementById('result-score');
+                if(scoreEl) {
+                    const interval = setInterval(() => {
+                        if(currentScore >= score) {
+                            clearInterval(interval);
+                            scoreEl.textContent = score;
+                        } else {
+                            currentScore++;
+                            scoreEl.textContent = currentScore;
+                        }
+                    }, 20);
+                }
+
+                setTimeout(() => {
+                    const circle = document.getElementById('score-circle');
+                    if(circle) circle.style.strokeDashoffset = 289 - (289 * score) / 100;
+                }, 100);
+
+                const grid = document.getElementById('result-grid');
+                if(grid) {
+                    grid.innerHTML = '';
+                    sess.questions.forEach((q, i) => {
+                        const correct = sess.userAnswers[i] === q.answer;
+                        const b = document.createElement('button');
+                        b.className = `w-full aspect-square rounded flex items-center justify-center text-xs font-bold text-white shadow-sm transition hover:scale-105 ${correct ? 'bg-green-600' : 'bg-red-600'}`;
+                        b.textContent = i+1;
+                        b.onclick = () => {
+                            const d = document.getElementById('result-detail');
+                            if(!d) return;
+                            d.classList.remove('hidden');
+                            const parseMD = (t) => typeof marked !== 'undefined' ? marked.parse(t||'') : t;
+                            
+                            d.innerHTML = `
+                                <div class="font-bold text-white mb-4 text-lg md:text-xl leading-relaxed">Q${i+1}: ${q.stem}</div>
+                                <div class="flex flex-wrap gap-4 mb-6 text-base bg-slate-800/50 p-4 rounded-lg">
+                                    <span class="text-slate-300">您的作答: <b class="${correct ? 'text-green-400' : 'text-red-400'} text-lg">${sess.userAnswers[i] || '未作答'}</b></span>
+                                    <span class="text-green-400">正確答案: <b class="text-lg">${q.answer}</b></span>
+                                </div>
+                                <div class="bg-slate-800 p-5 rounded-xl mb-4 border border-slate-700">
+                                    <div class="text-brand-400 font-bold mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-search mr-2"></i> 01-02 辨識與約束</div>
+                                    <div class="text-slate-200 text-base leading-loose explanation-text">${parseMD(q.step1)} ${parseMD(q.step2)}</div>
+                                </div>
+                                <div class="bg-slate-800 p-5 rounded-xl mb-4 border border-slate-700">
+                                    <div class="text-red-400 font-bold mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-times-circle mr-2"></i> 03 排除合理陷阱</div>
+                                    <div class="text-slate-200 text-base leading-loose explanation-text">${parseMD(q.step3)}</div>
+                                </div>
+                                <div class="bg-slate-800 p-5 rounded-xl mb-4 border border-slate-700">
+                                    <div class="text-green-400 font-bold mb-2 text-sm md:text-base border-b border-slate-700 pb-2"><i class="fas fa-check-circle mr-2"></i> 04 判斷優先順序</div>
+                                    <div class="text-slate-200 text-base leading-loose explanation-text">${parseMD(q.step4)}</div>
+                                </div>
+                                <div class="bg-yellow-900/20 p-5 rounded-xl border border-yellow-800/30">
+                                    <div class="text-yellow-500 font-bold mb-2 text-sm md:text-base flex items-center"><i class="fas fa-chess-knight mr-2 text-lg"></i> 05 規劃者視角 (TONY老師技巧)</div>
+                                    <div class="text-yellow-100 text-base leading-loose explanation-text">${parseMD(q.step5)}</div>
+                                </div>
+                            `;
+                            d.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+                        };
+                        grid.appendChild(b);
+                    });
+                }
+                
+                window.scrollTo(0, 0);
+            },
+
+            exportToWord: function() {
+                const sess = app.state.currentSession;
+                if (!sess || sess.questions.length === 0) {
+                    showToast("沒有可匯出的成績資料。", "error");
+                    return;
+                }
+
+                let content = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>iPAS 模擬考成績單</title>
+                    <style>
+                        body { font-family: 'Microsoft JhengHei', Arial, sans-serif; line-height: 1.6; }
+                        h1 { color: #0f172a; border-bottom: 2px solid #0ea5e9; padding-bottom: 10px; }
+                        h2 { color: #0369a1; }
+                        h3 { color: #334155; background-color: #f1f5f9; padding: 5px; margin-top: 20px;}
+                        .correct { color: green; font-weight: bold; }
+                        .wrong { color: red; font-weight: bold; }
+                        .explanation { background-color: #f8fafc; padding: 10px; border-left: 4px solid #0ea5e9; margin-top: 10px;}
+                        .tips { background-color: #fefce8; padding: 10px; border-left: 4px solid #eab308; margin-top: 10px;}
+                    </style>
+                </head>
+                <body>
+                    <h1>iPAS-AI應用規劃師(初級) 模擬考成績單</h1>
+                    <h2>科目：${sess.subject}</h2>
+                    <h2>總得分：${document.getElementById('result-score')?.textContent || 0} / 100</h2>
+                    <hr>
+                `;
+
+                const cleanMD = (txt) => {
+                    if(!txt) return '';
+                    return txt.replace(/\*\*/g, '').replace(/\*/g, '').replace(/#/g, '');
+                }
+
+                sess.questions.forEach((q, idx) => {
+                    const userAns = sess.userAnswers[idx];
+                    const isCorrect = userAns === q.answer;
+                    const ansColorClass = isCorrect ? "correct" : "wrong";
+
+                    content += `<h3>第 ${idx + 1} 題</h3>`;
+                    content += `<p><strong>題目：</strong> ${cleanMD(q.stem)}</p>`;
+                    content += `<ul>`;
+                    q.options.forEach(opt => {
+                       content += `<li>(${opt.key}) ${cleanMD(opt.text)}</li>`;
+                    });
+                    content += `</ul>`;
+                    
+                    content += `<p>您的答案：<span class="${ansColorClass}">${userAns || '未作答'}</span> &nbsp;&nbsp;&nbsp; 正確答案：<span class="correct">${q.answer}</span></p>`;
+                    
+                    content += `<div class="explanation">`;
+                    content += `<h4>🔍 題目拆解</h4><p>${cleanMD(q.explain_breakdown)}</p>`;
+                    content += `<h4>✅ 正解說明</h4><p>${cleanMD(q.explain_core)}</p>`;
+                    content += `<h4>🚫 陷阱解析</h4><p>${cleanMD(q.explain_wrong_options || '無')}</p>`;
+                    content += `</div>`;
+                    
+                    content += `<div class="tips">`;
+                    content += `<h4>💡 TONY楊文澤 老師解題技巧</h4><p>${cleanMD(q.explain_tips)}</p>`;
+                    content += `</div>`;
+                    
+                    content += `<br><hr>`;
+                });
+
+                content += `
+                    <p style="text-align: center; color: #64748b; font-size: 12px; margin-top: 30px;">
+                        © 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計.
+                    </p>
+                </body></html>`;
+
+                const blob = new Blob(['\ufeff', content], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `TONY_iPAS_${sess.subject}_模擬考成績解析_${new Date().getTime()}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("✅ Word 檔下載成功！", "success");
+            },
+
+            toggleBookmark: function() {
+                const sess = app.state.currentSession;
+                const q = sess.questions[sess.currentIndex];
+                const idx = app.state.bookmarks.findIndex(b => b.id === q.id);
+                if(idx === -1) {
+                    app.state.bookmarks.push(q);
+                    showToast("⭐ 已加入收藏", "success");
+                } else {
+                    app.state.bookmarks.splice(idx, 1);
+                    showToast("已取消收藏");
+                }
+                app.saveData();
+                this.renderQuestion();
+            }
+        };
+
+        const dataManager = {
+            clearAll: function() {
+                if(confirm("確定重置所有資料嗎？此操作將清除本機暫存的刷題數據，且無法還原。")) { 
+                    localStorage.removeItem('ipas_attempts_v4'); 
+                    localStorage.removeItem('ipas_bookmarks_v4'); 
+                    location.reload(); 
+                }
+            }
+        };
+
+        // 全局掛載
+        window.app = app;
+        window.practice = practice;
+        window.dataManager = dataManager;
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
